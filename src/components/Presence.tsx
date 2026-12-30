@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 
-const LEAVE_MS = 180;
+const LEAVE_MS = 200;
 const LeavingContext = createContext(false);
 export const useLeaving = () => useContext(LeavingContext);
 

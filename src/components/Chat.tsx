@@ -1,10 +1,11 @@
 "use client";
-import { ArrowDown, MessageCircle, SendHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, LoaderCircle, MessageCircle } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { RULES } from "@/lib/rules";
 import type { ChatMessage, SessionUser } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
+import { useMounted } from "@/lib/useMounted";
 import { Avatar } from "./Avatar";
 
 type Props = { messages: ChatMessage[]; typing: boolean; user: SessionUser; onSent: () => Promise<void> };
@@ -20,6 +21,7 @@ export function Chat({ messages, typing, user, onSent }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const atBottom = useRef(true);
   const toldAt = useRef(0);
+  const mounted = useMounted();
   const lastId = messages.at(-1)?.id ?? 0;
   const [firstSeen] = useState(lastId); // only later messages animate in
 
@@ -32,7 +34,7 @@ export function Chat({ messages, typing, user, onSent }: Props) {
   useEffect(() => {
     if (atBottom.current) toEnd(lastId > firstSeen);
     else setBehind(true);
-  }, [lastId, firstSeen]);
+  }, [lastId, firstSeen, mounted]);
   useEffect(() => {
     if (atBottom.current) toEnd(true);
   }, [typing, sending]);
@@ -94,13 +96,12 @@ export function Chat({ messages, typing, user, onSent }: Props) {
               <span>Say hello and get things started.</span>
             </li>
           )}
-          {messages.map((m, i) => (
+          {mounted && messages.map((m, i) => (
             <Message key={m.id} message={m} mine={m.userId === user.id} fresh={m.id > firstSeen} newDay={isNewDay(m, messages[i - 1])} joined={isJoined(m, messages[i - 1])} />
           ))}
           {sending && !arrived && (
             <li className="msg mine fresh pending">
-              <Avatar name={user.username} avatar={user.avatar} santa={user.role === "santa"} />
-              <div className="bubble">
+              <div className="msg-main">
                 <p className="msg-body">{sending.body}</p>
                 <p className="msg-status">Sending…</p>
               </div>
@@ -130,7 +131,7 @@ export function Chat({ messages, typing, user, onSent }: Props) {
           autoComplete="off"
         />
         <button className="send" disabled={busy || !text.trim()} aria-label="Send">
-          <SendHorizontal />
+          {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}
         </button>
       </form>
     </section>
@@ -143,15 +144,15 @@ const Message = memo(function Message({ message: m, mine, fresh, newDay, joined 
   const looks = ["msg", m.isSanta && "from-santa", mine && "mine", fresh && "fresh", joined && !newDay && "joined"];
   return (
     <>
-      {newDay && <li className="day" suppressHydrationWarning>{formatDay(m.createdAt)}</li>}
+      {newDay && <li className="day">{formatDay(m.createdAt)}</li>}
       <li className={looks.filter(Boolean).join(" ")}>
-        <Avatar name={m.username} avatar={m.avatar} santa={m.isSanta} />
-        <div className="bubble">
+        {!mine && <Avatar name={m.username} avatar={m.avatar} santa={m.isSanta} />}
+        <div className="msg-main">
           <p className="msg-meta">
-            <strong>{m.username}</strong>
-            <time dateTime={m.createdAt} suppressHydrationWarning>{formatTime(m.createdAt)}</time>
+            <strong>{mine ? "You" : m.username}</strong>
+            <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
           </p>
-          <p className="msg-body">{m.body}</p>
+          <p className="msg-body" title={new Date(m.createdAt).toLocaleString()}>{m.body}</p>
         </div>
       </li>
     </>

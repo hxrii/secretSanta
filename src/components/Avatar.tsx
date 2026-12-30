@@ -1,4 +1,5 @@
-const TINTS = ["#2f7257", "#9a3850", "#40668f", "#8f6733", "#6d5290", "#2f7279"];
+/** Muted jewel tones of equal strength, so a row of people looks like one set. */
+const TINTS = ["#3d6456", "#7a4450", "#48618a", "#75603f", "#655584", "#3f6570"];
 
 /**
  * The one place a person's picture is drawn. Today it shows their initial.

@@ -1,5 +1,5 @@
 "use client";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Gift } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Timer } from "@/lib/types";
 
@@ -30,7 +30,14 @@ export function Countdown({ timer, children }: { timer: Timer | null; children?:
 
   const end = Date.parse(timer.endsAt);
   const left = now === null ? null : Math.max(0, Math.floor((end - now) / 1000));
-  if (left === 0) return <p className="time-up"><span>{timer.label}</span> It&apos;s time!</p>;
+  if (left === 0) {
+    return (
+      <div className="time-up">
+        <span className="time-up-icon"><Gift aria-hidden="true" /></span>
+        <p><strong>It&apos;s time!</strong> <span>{timer.label}</span></p>
+      </div>
+    );
+  }
 
   const parts: [string, number | null][] = [
     ["days", left && Math.floor(left / 86400)],
@@ -42,7 +49,10 @@ export function Countdown({ timer, children }: { timer: Timer | null; children?:
   const done = start !== null && now !== null ? Math.min(1, Math.max(0, (now - start) / (end - start))) : null;
   return (
     <div role="timer" aria-label={`Countdown to ${timer.label}`}>
-      <p className="timer-label">{timer.label}</p>
+      <p className="timer-label">
+        <strong>{timer.label}</strong>
+        {now !== null && <span>{formatEnd(end)}</span>}
+      </p>
       <div className="clock">
         {parts.map(([unit, value]) => (
           <div key={unit}>
@@ -59,6 +69,9 @@ export function Countdown({ timer, children }: { timer: Timer | null; children?:
     </div>
   );
 }
+
+const formatEnd = (ms: number) =>
+  new Date(ms).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Each digit slides in when it changes; the others stay still. */
 function Digits({ value }: { value: number }) {

@@ -1,6 +1,6 @@
 "use client";
 import { ChevronUp, Gift, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { Giftee } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
@@ -14,6 +14,7 @@ type Picks = { interests: string[]; colours: string[] };
 export function GiftBox({ giftee, onOpened }: { giftee: Giftee | null; onOpened: () => Promise<void> }) {
   const { busy, error, run } = useAction();
   const [picks, setPicks] = useState<Picks | null>(null);
+  const card = useRef<HTMLElement>(null);
   const opened = giftee?.opened ? giftee : null;
   const stage = opened ? "open" : giftee ? "ready" : "waiting";
 
@@ -23,15 +24,24 @@ export function GiftBox({ giftee, onOpened }: { giftee: Giftee | null; onOpened:
       setPicks(null);
       await onOpened();
     });
-  const peek = () => run(async () => setPicks(await api<Picks>("GET", "giftee")));
+  const peek = () => run(async () => show(await api<Picks>("GET", "giftee")));
+
+  /** The card changes height, so bring its top, with the name, back into view. */
+  function show(next: Picks | null) {
+    setPicks(next);
+    requestAnimationFrame(() => {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.current?.scrollIntoView({ block: "start", behavior: calm ? "instant" : "smooth" });
+    });
+  }
 
   return (
-    <section className="panel hero" data-stage={stage} aria-live="polite">
+    <section ref={card} className="panel hero" data-stage={stage} data-peek={Boolean(opened && picks)} data-long={(opened?.username.length ?? 0) > 13} aria-live="polite">
       <div className="hero-text" key={stage}>
         {opened ? (
           <>
             <h2 className="lead">You are the Secret Santa for</h2>
-            <p className="giftee">
+            <p className="giftee" style={{ "--chars": Math.max(5, opened.username.length) } as React.CSSProperties}>
               <Avatar name={opened.username} avatar={opened.avatar} />
               <span>{opened.username}</span>
             </p>
@@ -68,7 +78,7 @@ export function GiftBox({ giftee, onOpened }: { giftee: Giftee | null; onOpened:
             <h3>Colours they love</h3>
             <PickChips kind="colours" picked={picks.colours} empty={`${opened.username} hasn't picked any yet.`} />
           </div>
-          <button className="btn quiet" onClick={() => setPicks(null)}>
+          <button className="btn quiet" onClick={() => show(null)}>
             <ChevronUp aria-hidden="true" /> Hide interests
           </button>
         </div>

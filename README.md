@@ -149,7 +149,7 @@ Rounds, saved progress, timing, the home screen card, the full-screen view and t
 
 ## Common changes
 
-- **Theme:** `src/lib/theme.ts` builds the palette, and the default look is `DEFAULT` there. Styles only use its `--theme-*` colours.
+- **Theme:** `src/lib/theme.ts` builds the palette, and the default look is `DEFAULT` there. Styles only use its `--theme-*` colours. The fixed parts of the design (gold, spacing, corner sizes and animation timings) are listed at the top of `.app` in `src/styles/app.css`, with a note on what each colour is for.
 - **3D room:** `src/lib/room/` has `inside.ts` (window, desk, laptop), `props.ts` (gifts, candle, mug), `outside.ts`, `village.ts`, `firs.ts` and `sky.ts`. Pointer parallax is `SWAY` in `index.ts`, and the quality steps for slower devices are in `quality.ts`. The laptop screen's size is set at the top of `src/styles/scene.css`, and the 3D laptop follows it. The room shows a plain backdrop without a graphics chip, and freezes into a still picture on devices that can't keep up.
 - **Words in Daily Wordle:** `src/games/wordle/words.ts` has the possible answers at the top, followed by every word accepted as a guess (from [word-list](https://github.com/sindresorhus/word-list), MIT).
 - **Location card:** a tiny card lies face down on the desk, in the front right corner. Clicking it turns it over. Its text is `LOCATION` in `src/lib/room/props.ts`.

@@ -6,6 +6,7 @@ type Lch = { l: number; c: number; h: number };
 export type Theme = Record<`--theme-${string}`, string>;
 
 const CHAMPAGNE: Lch = { l: 0.86, c: 0.075, h: 85 };
+const NAVY: Lch = { l: 0.4, c: 0.038, h: 268 };
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
@@ -66,6 +67,16 @@ export function contrast(a: string, b: string) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+/** Deep navy that leans towards the favourite colour. `strength` 0 leaves the navy alone. */
+function tinted(by: Lch, strength: number): Lch {
+  const at = ({ c, h }: Lch) => [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+  const [nx, ny] = at(NAVY);
+  const [px, py] = at({ ...by, c: Math.min(by.c, 0.05) });
+  const x = nx + (px - nx) * strength;
+  const y = ny + (py - ny) * strength;
+  return { l: NAVY.l, c: Math.hypot(x, y), h: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360 };
+}
+
 type Scheme = { base: Lch; primary: Lch; secondary: Lch; accent: Lch; extra?: Lch };
 
 function compose({ base, primary, secondary, accent, extra = primary }: Scheme): Theme {
@@ -88,12 +99,12 @@ function compose({ base, primary, secondary, accent, extra = primary }: Scheme):
     "--theme-on-primary": lightButton ? onLight : onDark,
     "--theme-secondary": bright(secondary, 0.84),
     "--theme-accent": bright(accent, 0.8),
-    "--theme-background": tone(0.135, 0.028),
-    "--theme-surface": tone(0.205, 0.032),
-    "--theme-surface-hover": tone(0.265, 0.038),
-    "--theme-border": tone(0.4, 0.045),
-    "--theme-text": tone(0.955, 0.012),
-    "--theme-muted": tone(0.775, 0.026),
+    "--theme-background": tone(0.15, 0.026),
+    "--theme-surface": tone(0.215, 0.03),
+    "--theme-surface-hover": tone(0.27, 0.034),
+    "--theme-border": tone(0.36, 0.036),
+    "--theme-text": toHex({ l: 0.962, c: 0.012, h: 85 }), // warm white in every theme,
+    "--theme-muted": tone(0.765, 0.02),
     "--theme-glow": aura(primary),
     "--theme-glow-2": aura(secondary),
     "--theme-glow-3": aura(accent),
@@ -101,9 +112,9 @@ function compose({ base, primary, secondary, accent, extra = primary }: Scheme):
   };
 }
 
-/** Pine, burgundy and champagne: the look before anyone has picked a colour. */
+/** Navy, burgundy and champagne: the look before anyone has picked a colour. */
 const DEFAULT = compose({
-  base: { l: 0.4, c: 0.03, h: 172 },
+  base: NAVY,
   primary: { l: 0.46, c: 0.14, h: 14 },
   secondary: CHAMPAGNE,
   accent: { l: 0.8, c: 0.06, h: 165 },
@@ -139,8 +150,9 @@ export function buildTheme(colours: string[], interests: string[] = []): Theme {
   const secondary = take([primary]) ?? { l: 0.86, c: Math.min(primary.c, 0.09), h: primary.h + (hueGap(primary.h, 60) < 70 ? 22 : -22) };
   const accent = take([primary, secondary]) ?? (hueGap(secondary.h, CHAMPAGNE.h) < 35 ? { ...primary, l: 0.8 } : CHAMPAGNE);
 
-  // Black or grey among the picks turns the background from tinted to charcoal
-  const quiet = picks.some((p) => p.c <= 0.045 && p.l < 0.75) ? 0.3 : 1;
-  const base = { ...primary, c: Math.min(primary.c, 0.045) * quiet };
+  // Black or grey among the picks turns the background from navy to charcoal
+  const quiet = picks.some((p) => p.c <= 0.045 && p.l < 0.75);
+  const tint = tinted(primary, 0.36);
+  const base = quiet ? { ...tint, c: tint.c * 0.3 } : tint;
   return compose({ base, primary, secondary, accent, extra: pool[0] ?? extra });
 }

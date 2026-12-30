@@ -3,7 +3,6 @@ import { useState } from "react";
 import type { MemberState } from "@/lib/types";
 
 const RANKS = ["Snowflake", "Snowflake", "Candy Cane", "Secret Santa Elf", "Reindeer", "North Star"];
-const BULBS = ["#e0687a", "#ecc06a", "#6cc497", "#7db0dc", "#d59ac2"];
 
 export function questsFor(state: MemberState) {
   const quests = [
@@ -26,7 +25,6 @@ export function Quests({ state }: { state: MemberState }) {
         <li
           key={q.title}
           data-done={q.done}
-          style={{ "--bulb": BULBS[i] } as React.CSSProperties}
           onMouseEnter={() => setOpen(i)}
           onMouseLeave={() => setOpen(null)}
         >

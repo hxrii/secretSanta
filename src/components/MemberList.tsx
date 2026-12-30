@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { RULES } from "@/lib/rules";
 import type { SantaState } from "@/lib/types";
+import { useMounted } from "@/lib/useMounted";
 import { Avatar } from "./Avatar";
 import { ConfirmModal } from "./ConfirmModal";
 import { Presence } from "./Presence";
@@ -13,6 +14,7 @@ type Props = { members: Member[]; drawCount: number; onChange: () => Promise<voi
 
 /** Santa's list: tick members, then draw names. */
 export function MemberList({ members, drawCount, onChange }: Props) {
+  const mounted = useMounted();
   const [ticked, setTicked] = useState<number[]>([]);
   const [removing, setRemoving] = useState<Member | null>(null);
   const [drawing, setDrawing] = useState(false);
@@ -82,7 +84,7 @@ export function MemberList({ members, drawCount, onChange }: Props) {
                     {m.username}
                   </label>
                 </td>
-                <td suppressHydrationWarning>{m.lastLogin ? formatDate(m.lastLogin) : "Never"}</td>
+                <td>{!m.lastLogin ? "Never" : mounted && formatDate(m.lastLogin)}</td>
                 <td>
                   <button className="icon-btn" onClick={() => setRemoving(m)} aria-label={`Delete ${m.username}`}>
                     <Trash2 />
