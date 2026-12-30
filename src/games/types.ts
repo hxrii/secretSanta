@@ -1,8 +1,12 @@
+import type { SumbreakView } from "./sumbreak/board";
 import type { WordleView } from "./wordle/marks";
+import type { ZipView } from "./zip/board";
 
 /** Every game, and what its board receives. Adding a game starts with a line here. */
 export type GameViews = {
   wordle: WordleView;
+  zip: ZipView;
+  sumbreak: SumbreakView;
 };
 export type GameId = keyof GameViews;
 

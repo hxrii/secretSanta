@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, ChevronRight, Trophy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { GAMES } from "@/games/boards";
 import type { GameId, GameRound, Games, GameViews, Leader } from "@/games/types";
 import { api } from "@/lib/client";
@@ -50,12 +50,18 @@ type ScreenProps<K extends GameId> = {
 /** One game over the whole tablet screen: title, time left, the game's own board, and its leaderboard. */
 export function GameScreen<K extends GameId>({ id, game, userId, refresh, onClose }: ScreenProps<K>) {
   const { title, score, Board } = GAMES[id];
-  const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // Afterwards, go back to the card that opened the game
     return () => void requestAnimationFrame(() => document.getElementById(cardId(id))?.focus());
   }, [id]);
+
+  // On the window, because a finished board no longer holds the focus
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   async function move(value: unknown) {
     try {
@@ -66,7 +72,7 @@ export function GameScreen<K extends GameId>({ id, game, userId, refresh, onClos
   }
 
   return (
-    <main ref={ref} className={`game-screen ${id}`} aria-label={title} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <main className={`game-screen ${id}`} aria-label={title}>
       <header className="game-head">
         <button className="btn quiet small" onClick={onClose}><ArrowLeft aria-hidden="true" /> Back</button>
         <h1>{title}</h1>

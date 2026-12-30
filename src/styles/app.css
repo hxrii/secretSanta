@@ -48,16 +48,13 @@
   --blend: .5s ease; /* theme changes */
 
   position: relative; isolation: isolate; min-height: 100%; color: var(--theme-text);
-  transition: --theme-primary var(--blend), --theme-primary-deep var(--blend), --theme-on-primary var(--blend), --theme-secondary var(--blend), --theme-accent var(--blend), --theme-background var(--blend), --theme-surface var(--blend), --theme-surface-hover var(--blend), --theme-border var(--blend), --theme-text var(--blend), --theme-muted var(--blend), --theme-glow var(--blend), --theme-glow-2 var(--blend), --theme-glow-3 var(--blend), --theme-glow-4 var(--blend);
+  transition: filter .2s, --theme-primary var(--blend), --theme-primary-deep var(--blend), --theme-on-primary var(--blend), --theme-secondary var(--blend), --theme-accent var(--blend), --theme-background var(--blend), --theme-surface var(--blend), --theme-surface-hover var(--blend), --theme-border var(--blend), --theme-text var(--blend), --theme-muted var(--blend), --theme-glow var(--blend), --theme-glow-2 var(--blend), --theme-glow-3 var(--blend), --theme-glow-4 var(--blend);
 }
 
-/* Two pools of the favourite colours on navy, and nothing more. Stays put while the page scrolls. */
+/* A plain dark background, a touch lighter at the top. Stays put while the page scrolls. */
 .aura {
   position: sticky; top: 0; z-index: -1; height: var(--screen-h); margin-bottom: calc(var(--screen-h) * -1); pointer-events: none;
-  background:
-    radial-gradient(78% 92% at 0% 0%, color-mix(in oklab, var(--theme-glow) 46%, transparent), transparent 74%),
-    radial-gradient(70% 80% at 100% 104%, color-mix(in oklab, var(--theme-glow-2) 30%, transparent), transparent 74%),
-    var(--theme-background);
+  background: linear-gradient(color-mix(in oklab, var(--theme-surface) 45%, var(--theme-background)), var(--theme-background) 70%);
 }
 
 /* Type */

@@ -33,5 +33,7 @@
 }
 .screen { height: 100%; overflow-y: auto; overscroll-behavior: contain; container-type: inline-size; transition: background-image .4s; scrollbar-width: thin; scrollbar-color: rgb(243 238 226 / .2) transparent; }
 /* Dims the app behind an open pop-up. The pop-up's own backdrop can't lean back with the screen. */
-.laptop::after { content: ""; position: absolute; inset: 0; background: rgb(3 8 7 / .62); opacity: 0; pointer-events: none; transition: opacity .2s; }
-.laptop:has(dialog[open])::after { opacity: 1; }
+.laptop::after { content: ""; position: absolute; inset: 0; background: rgb(3 6 14 / .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.laptop:has(dialog[open]:not([data-leaving="true"]))::after { opacity: 1; }
+/* ...and puts it slightly out of focus. The pop-up itself stays sharp, because the browser draws it above the page. */
+.laptop:has(dialog[open]:not([data-leaving="true"])) .screen > .app { filter: blur(4px); }

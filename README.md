@@ -145,7 +145,7 @@ Rounds, saved progress, timing, the home screen card, the full-screen view and t
    - a board component that receives `BoardProps` and calls `move(...)`.
 2. Add one line for it in each of `src/games/types.ts` (what the board receives), `src/games/rules.ts` (its rules) and `src/games/boards.ts` (title, icon, wording and board).
 
-`src/games/types.ts` explains each part, and `src/games/wordle/` is a complete example.
+`src/games/types.ts` explains each part, and `src/games/wordle/` is a complete example. For a puzzle that is won on time, see `src/games/zip/`: it shares its start screen, buttons and saving with Sumbreak through `PuzzleParts.tsx` and `useSolution.ts`.
 
 ## Common changes
 

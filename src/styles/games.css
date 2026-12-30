@@ -93,3 +93,76 @@
   .wordle-play .wordle-note { grid-row: 2; grid-column: 2; }
   .wordle-play .keys { grid-row: 3; grid-column: 2; }
 }
+
+/* Zip and Sumbreak */
+.puzzle, .puzzle-start { display: grid; justify-items: center; align-content: center; gap: .8rem; min-width: 0; }
+.puzzle { --board: min(100%, calc(var(--screen-h) - 205px), 520px); }
+.puzzle-start { gap: 1.1rem; padding: 1rem; text-align: center; }
+.puzzle-start ol { display: grid; gap: .55rem; max-width: 24rem; text-align: left; counter-reset: rule; }
+.puzzle-start li { display: flex; align-items: baseline; gap: .8rem; line-height: 1.4; counter-increment: rule; }
+.puzzle-start li::before { content: counter(rule); flex: none; width: 1ch; font: 500 1.35rem/1 var(--display); font-variant-numeric: lining-nums; color: var(--gold); }
+.puzzle-start .muted { font-size: .93rem; }
+.puzzle-foot { display: grid; justify-items: center; gap: .6rem; }
+.puzzle-buttons { display: flex; gap: .6rem; }
+.puzzle-buttons .btn:disabled { opacity: .5; }
+
+.zip-grid { width: var(--board); aspect-ratio: 1; touch-action: none; user-select: none; cursor: pointer; border-radius: var(--r-md); }
+.app .zip-grid:focus { outline: 1px solid color-mix(in oklab, var(--theme-secondary) 45%, transparent); }
+.zip-grid rect { fill: color-mix(in oklab, var(--theme-text) 5%, transparent); stroke: color-mix(in oklab, var(--theme-muted) 30%, transparent); stroke-width: .18; transition: fill .3s ease; }
+.zip-grid rect[data-on="true"] { fill: color-mix(in oklab, var(--theme-primary) 24%, transparent); }
+.zip-grid :is(.zip-line, .zip-wall, .zip-number, .zip-tip) { pointer-events: none; }
+.zip-line { fill: none; stroke: var(--theme-primary); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+.zip-wall { stroke: var(--theme-text); stroke-width: 1; stroke-linecap: round; }
+.zip-tip { fill: var(--theme-on-primary); opacity: .85; transition: opacity .3s; }
+[data-solved="true"] .zip-tip { opacity: 0; }
+.zip-number { transform-box: fill-box; transform-origin: center; }
+.zip-number[data-on="true"] { animation: reached .36s var(--ease); }
+@keyframes reached { 40% { transform: scale(1.18); } }
+.zip-number circle { fill: #10131f; stroke: color-mix(in oklab, var(--gold) 75%, transparent); stroke-width: .3; }
+.zip-number text { fill: #fdf3e2; font: 600 3.5px var(--font-body); text-anchor: middle; }
+.zip-grid[data-solved="true"] .zip-line { stroke: var(--gold-deep); transition: stroke .5s; }
+
+.sums { position: relative; display: grid; grid-template-columns: repeat(var(--size), 1fr); gap: 2%; width: min(var(--board), 420px); aspect-ratio: 1; }
+.sums > * { aspect-ratio: 1; border-radius: 16%; }
+.dead { background: color-mix(in oklab, var(--theme-background) 60%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+/* The larger the number, the more of the favourite colour it carries */
+.sum {
+  position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 16%; user-select: none; cursor: grab;
+  font: 600 clamp(1.3rem, 5cqw, 2rem)/1 var(--font-body); font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--theme-primary) calc(var(--level) * 7% + 4%), var(--theme-surface-hover));
+  box-shadow: var(--edge), 0 3px 10px rgb(0 0 0 / .25); transition: scale .2s var(--ease), box-shadow .2s, background-color .3s;
+}
+.app .sums .sum { touch-action: none; } /* a finger drags the number, and never scrolls the page */
+.sum[aria-pressed="true"] { scale: 1.05; box-shadow: inset 0 0 0 2.5px var(--theme-secondary); }
+.sum[data-match="true"] { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--theme-secondary) 55%, transparent); }
+.sum[data-over="true"] { scale: 1.06; box-shadow: inset 0 0 0 2.5px var(--theme-secondary), 0 0 22px color-mix(in oklab, var(--theme-secondary) 28%, transparent); }
+.sum[data-dragging="true"] { z-index: 2; scale: 1.07; pointer-events: none; cursor: grabbing; box-shadow: var(--edge), 0 14px 28px rgb(0 0 0 / .5); }
+.sum:disabled { cursor: default; color: inherit; }
+.sums[data-solved="true"] button { background: linear-gradient(150deg, var(--gold), var(--gold-deep)); color: #2b2010; }
+/* Numbers on their way to a merge */
+.air { position: absolute; inset: 0; aspect-ratio: auto; pointer-events: none; }
+.air .sum { position: absolute; z-index: 3; }
+/* The old number stays until the other one arrives, then the sum swells into view */
+.sum b { position: relative; display: grid; place-items: center; font: inherit; }
+.sum b[data-landed="true"] span { animation: sum-in .3s var(--ease) .13s backwards; }
+.sum b[data-landed="true"]::before { content: attr(data-was); position: absolute; opacity: 0; animation: sum-out .13s; }
+@keyframes sum-in { from { opacity: 0; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.22); } }
+@keyframes sum-out { from, to { opacity: 1; } }
+
+/* Side by side on a wide screen: small enough that the hero keeps its room */
+@container (min-width: 780px) {
+  .game-cards { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .game-card { gap: .7rem; padding: .65rem .75rem; }
+  .game-card > svg:last-child, .game-card .game-facts { display: none; }
+  .game-card .game-icon { width: 38px; height: 38px; }
+  .game-card .game-icon svg { width: 20px; height: 20px; }
+  .game-card .game-name strong { font-size: 1.2rem; }
+  .game-card .game-name small { display: block; font-size: .82rem; line-height: 1.25; }
+}
+@container (min-width: 780px) and (max-width: 900px) {
+  .game-card .game-icon { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .puzzle { --board: calc(var(--screen-h) - 85px); grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+  .puzzle-buttons { flex-wrap: wrap; justify-content: center; }
+}

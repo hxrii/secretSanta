@@ -1,8 +1,10 @@
-import { SpellCheck, type LucideIcon } from "lucide-react";
+import { Combine, Route, SpellCheck, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import { SumbreakBoard } from "./sumbreak/SumbreakBoard";
 import type { BoardProps, GameId, GameViews } from "./types";
 import { MAX_GUESSES } from "./wordle/marks";
 import { WordleBoard } from "./wordle/WordleBoard";
+import { ZipBoard } from "./zip/ZipBoard";
 
 type GameInfo<View> = {
   title: string;
@@ -22,5 +24,19 @@ export const GAMES: { [K in GameId]: GameInfo<GameViews[K]> } = {
     progress: ({ rows }) => (rows.length ? `${rows.length} of ${MAX_GUESSES} tries used` : "A new word is ready"),
     score: (n) => (n === 1 ? "1 try" : `${n} tries`),
     Board: WordleBoard,
+  },
+  zip: {
+    title: "Zip",
+    Icon: Route,
+    progress: ({ board }) => (board ? "Your clock is running" : "One line, every square"),
+    score: () => "Solved",
+    Board: ZipBoard,
+  },
+  sumbreak: {
+    title: "Sumbreak",
+    Icon: Combine,
+    progress: ({ tiles }) => (tiles ? "Your clock is running" : "Add up to one number"),
+    score: () => "Solved",
+    Board: SumbreakBoard,
   },
 };
