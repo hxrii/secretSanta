@@ -1,0 +1,182 @@
+/* The shell of the app: theme, surfaces, layout, header, buttons, fields and pop-ups */
+
+/* Registered as colours so that changing the theme blends every one of them, instead of snapping.
+   The values themselves come from src/lib/theme.ts. */
+@property --theme-primary { syntax: "<color>"; inherits: true; initial-value: #7f213a; }
+@property --theme-primary-deep { syntax: "<color>"; inherits: true; initial-value: #62102a; }
+@property --theme-on-primary { syntax: "<color>"; inherits: true; initial-value: #f4fcfa; }
+@property --theme-secondary { syntax: "<color>"; inherits: true; initial-value: #ead29b; }
+@property --theme-accent { syntax: "<color>"; inherits: true; initial-value: #9ccdb5; }
+@property --theme-background { syntax: "<color>"; inherits: true; initial-value: #030a08; }
+@property --theme-surface { syntax: "<color>"; inherits: true; initial-value: #0c1a17; }
+@property --theme-surface-hover { syntax: "<color>"; inherits: true; initial-value: #172925; }
+@property --theme-border { syntax: "<color>"; inherits: true; initial-value: #364c47; }
+@property --theme-text { syntax: "<color>"; inherits: true; initial-value: #eaf3f0; }
+@property --theme-muted { syntax: "<color>"; inherits: true; initial-value: #aebbb7; }
+@property --theme-glow { syntax: "<color>"; inherits: true; initial-value: #5c1a2c; }
+@property --theme-glow-2 { syntax: "<color>"; inherits: true; initial-value: #5b4a24; }
+@property --theme-glow-3 { syntax: "<color>"; inherits: true; initial-value: #214a3a; }
+@property --theme-glow-4 { syntax: "<color>"; inherits: true; initial-value: #1f4740; }
+
+.app {
+  --display: var(--font-display), Georgia, serif;
+  --line: color-mix(in oklab, var(--theme-secondary) 15%, transparent);
+  --raised: color-mix(in oklab, var(--theme-text) 6%, transparent);
+  --panel: color-mix(in oklab, var(--theme-surface) 74%, transparent);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --r-lg: 20px;
+  --r-md: 13px;
+  position: relative; isolation: isolate; min-height: 100%; color: var(--theme-text);
+  transition: --theme-primary .9s ease, --theme-primary-deep .9s ease, --theme-on-primary .9s ease, --theme-secondary .9s ease, --theme-accent .9s ease, --theme-background .9s ease, --theme-surface .9s ease, --theme-surface-hover .9s ease, --theme-border .9s ease, --theme-text .9s ease, --theme-muted .9s ease, --theme-glow .9s ease, --theme-glow-2 .9s ease, --theme-glow-3 .9s ease, --theme-glow-4 .9s ease;
+}
+
+/* Soft pools of the theme's colours on a near-black base. Stays put while the page scrolls. */
+.aura {
+  position: sticky; top: 0; z-index: -1; height: var(--screen-h); margin-bottom: calc(var(--screen-h) * -1); pointer-events: none;
+  background:
+    radial-gradient(62% 78% at 4% 0%, color-mix(in oklab, var(--theme-glow) 72%, transparent), transparent 72%),
+    radial-gradient(52% 66% at 100% 6%, color-mix(in oklab, var(--theme-glow-2) 46%, transparent), transparent 72%),
+    radial-gradient(60% 62% at 88% 108%, color-mix(in oklab, var(--theme-glow-3) 50%, transparent), transparent 72%),
+    radial-gradient(50% 54% at 26% 112%, color-mix(in oklab, var(--theme-glow-4) 44%, transparent), transparent 72%),
+    var(--theme-background);
+}
+
+/* Type */
+.app h1, .app h2 { font: 500 1.6rem/1.15 var(--display); letter-spacing: -.005em; text-wrap: balance; }
+.app h3 { font-size: .87rem; font-weight: 500; color: var(--theme-muted); }
+.app p { max-width: 60ch; }
+.muted { color: var(--theme-muted); }
+.error { color: #ffb0ad; font-weight: 500; }
+.stack { display: grid; gap: 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app :focus-visible { outline: 2px solid var(--theme-secondary); outline-offset: 2px; }
+
+/* One surface for everything: tinted glass with a single lit edge along the top */
+.panel {
+  position: relative; padding: 1.25rem 1.4rem; border-radius: var(--r-lg);
+  background: linear-gradient(170deg, color-mix(in oklab, var(--theme-surface-hover) 55%, transparent), transparent 46%), var(--panel);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--theme-secondary) 13%, transparent), 0 10px 30px rgb(0 0 0 / .2);
+}
+.blank { display: grid; justify-items: center; gap: .15rem; margin: auto; padding: 1.5rem 1rem; text-align: center; color: var(--theme-muted); }
+.blank > svg { width: 30px; height: 30px; margin-bottom: .5rem; stroke-width: 1.4; color: var(--theme-secondary); }
+.blank strong { display: block; font: 500 1.25rem/1.25 var(--display); color: var(--theme-text); }
+.blank.row { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: .3rem .9rem; padding: .35rem 0; text-align: left; line-height: 1.4; }
+.blank.row > svg { margin: 0; }
+.blank.row .btn { grid-column: 1 / -1; justify-self: stretch; margin-top: .6rem; }
+
+/* Layout. On a wide screen the page fits the laptop: the main column scrolls, the chat is always at hand. */
+.home { display: flex; flex-direction: column; }
+.board { display: grid; gap: 1rem; padding: 1rem 1.25rem 1.5rem; animation: rise .5s var(--ease) backwards; }
+.column { display: grid; grid-auto-rows: max-content; gap: 1rem; min-width: 0; align-content: start; }
+@container (min-width: 780px) {
+  .home { height: 100%; overflow: hidden; }
+  .home .aura { flex: none; }
+  .board { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 33%); gap: 0 1.1rem; padding: 0 1.25rem; }
+  .board.with-lights { grid-template-columns: 36px minmax(0, 1fr) minmax(280px, 33%); gap: 0 .7rem; padding-left: .8rem; }
+  .main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 1rem 0 1.5rem; mask-image: linear-gradient(transparent, #000 1rem calc(100% - 1.75rem), transparent); }
+  .side { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding: 1rem 0 1.25rem; min-height: 0; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Header */
+.topbar { display: flex; align-items: center; gap: .15rem; padding: .6rem 1rem .6rem 1.4rem; background: linear-gradient(color-mix(in oklab, var(--theme-background) 45%, transparent), transparent); box-shadow: 0 1px 0 var(--line); animation: fade .5s ease backwards; }
+.app .logo { display: flex; align-items: center; gap: .55rem; font: 600 1.6rem/1 var(--display); white-space: nowrap; }
+.topbar .logo svg { width: 17px; height: 17px; fill: var(--theme-secondary); }
+.who { display: flex; align-items: center; gap: .7rem; margin-left: auto; margin-right: .6rem; padding-right: 1rem; box-shadow: 1px 0 0 var(--line); line-height: 1.25; min-width: 0; }
+.who strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.rank { font-size: .85rem; color: var(--theme-secondary); }
+.offline { margin-left: 1rem; color: #ffb0ad; }
+.avatar {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(150deg, var(--tint), color-mix(in oklab, var(--tint) 55%, #000)); color: #fff; font: 600 1.2rem/1 var(--display);
+  box-shadow: 0 0 0 2px var(--theme-surface), 0 0 0 3px color-mix(in oklab, var(--theme-secondary) 55%, transparent);
+}
+.avatar svg { width: 100%; height: 100%; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 44px; padding: .5rem 1.35rem;
+  border: 0; border-radius: 99px; font-weight: 600; transition: transform .2s var(--ease), background-color .2s, box-shadow .2s, filter .2s;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn.primary { color: var(--theme-on-primary); background: linear-gradient(var(--theme-primary), var(--theme-primary-deep)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 8px 22px color-mix(in oklab, var(--theme-primary) 32%, transparent); }
+.btn.quiet { background: var(--raised); }
+.btn.small { min-height: 38px; padding: .35rem 1rem; font-size: .93rem; font-weight: 500; }
+.btn.large { min-height: 50px; padding: .6rem 1.7rem; font-size: 1.07rem; }
+.btn.wide { width: 100%; }
+.btn:disabled { cursor: not-allowed; }
+.btn.primary:disabled { background: var(--raised); color: var(--theme-muted); box-shadow: none; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .24), 0 12px 28px color-mix(in oklab, var(--theme-primary) 46%, transparent); }
+  .btn.quiet:hover:not(:disabled) { background: color-mix(in oklab, var(--theme-text) 12%, transparent); }
+  .icon-btn:hover { background: var(--raised); color: var(--theme-text); }
+}
+.btn:active:not(:disabled) { transform: scale(.975); }
+.icon-btn { display: grid; place-items: center; flex: none; width: 42px; height: 42px; background: none; border: 0; border-radius: 50%; color: var(--theme-muted); transition: background-color .2s, color .2s; }
+.icon-btn svg { width: 19px; height: 19px; stroke-width: 1.75; }
+
+/* Fields */
+.field { display: grid; gap: .4rem; font-weight: 500; }
+.field small { font-weight: 400; color: var(--theme-muted); }
+.app input:not([type="checkbox"]) {
+  width: 100%; min-width: 0; min-height: 46px; padding: .5rem 1rem; border: 0; border-radius: var(--r-md); font-weight: 400;
+  background: color-mix(in oklab, var(--theme-background) 78%, transparent); transition: box-shadow .2s;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--theme-muted) 34%, transparent), inset 0 2px 6px rgb(0 0 0 / .3);
+}
+.app input:not([type="checkbox"]):focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--theme-secondary), 0 0 0 4px color-mix(in oklab, var(--theme-secondary) 14%, transparent); }
+.app input::placeholder { color: color-mix(in oklab, var(--theme-muted) 88%, transparent); }
+.app input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--theme-secondary); cursor: pointer; display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; align-items: center; margin-top: 1.1rem; }
+.actions .muted { margin-right: auto; }
+
+/* Login */
+.login { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 1.25rem; padding: 1.25rem 1rem; animation: rise .6s var(--ease) backwards; transition: opacity .3s, transform .3s; }
+.app:has(> .login) { display: grid; }
+.login[data-leaving="true"] { opacity: 0; transform: translateY(-8px); }
+.app .logo.big { display: block; font-size: clamp(3rem, 9cqw, 5.2rem); font-weight: 500; letter-spacing: -.02em; text-align: center; text-shadow: 0 2px 34px color-mix(in oklab, var(--theme-secondary) 30%, transparent); }
+.login .panel {
+  width: min(100%, 410px); padding: 1.5rem 2rem 2rem; border-radius: 24px;
+  background:
+    linear-gradient(118deg, transparent 32%, rgb(255 244 224 / .035) 44%, transparent 45.5%, rgb(255 244 224 / .02) 54%, transparent 62%),
+    linear-gradient(165deg, color-mix(in oklab, var(--theme-surface-hover) 94%, transparent), color-mix(in oklab, var(--theme-surface) 96%, transparent) 70%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--theme-secondary) 20%, transparent), 0 26px 60px rgb(0 0 0 / .5), 0 0 90px color-mix(in oklab, var(--theme-secondary) 8%, transparent);
+}
+.tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 230px; margin: 0 auto 1.25rem; }
+.tabs button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--theme-muted); font: 500 1.5rem/1 var(--display); transition: color .25s; }
+.tabs button[aria-pressed="true"] { color: var(--theme-secondary); }
+.tabs::after { content: ""; position: absolute; left: 12%; bottom: 0; width: 26%; height: 2px; border-radius: 2px; background: var(--theme-secondary); transition: transform .35s var(--ease); }
+.tabs[data-mode="signup"]::after { transform: translateX(192.3%); }
+.swap { animation: swap .35s var(--ease); }
+@keyframes swap { from { opacity: 0; transform: translateX(8px); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Pop-ups sit in the browser's top layer, so they are placed over the laptop screen by hand */
+.modal {
+  margin: 0; padding: 0; border: 0; overflow: auto; scrollbar-width: thin; color: inherit; translate: -50% -50%;
+  left: 50vw; top: calc(var(--screen-top) + var(--screen-h) * .53);
+  width: min(var(--screen-w) * .9, 640px); max-width: none; max-height: calc(var(--screen-h) * .87);
+  transform: perspective(var(--eye)) rotateX(var(--tilt)); border-radius: 24px;
+  background: linear-gradient(165deg, var(--theme-surface-hover), var(--theme-surface) 60%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--theme-secondary) 20%, transparent), 0 20px 50px rgb(0 0 0 / .45);
+  animation: pop .28s var(--ease); transition: opacity .17s, scale .17s;
+}
+.modal[data-leaving="true"] { opacity: 0; scale: .97; pointer-events: none; }
+.modal::backdrop { background: none; }
+.modal-body { padding: 1.4rem 1.6rem 1.5rem; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .2rem; }
+.modal-head .icon-btn { margin-right: -.6rem; }
+@keyframes pop { from { opacity: 0; scale: .96; } }
+
+@container (max-width: 620px) {
+  .board { padding: .75rem .75rem 2rem; gap: .75rem; }
+  .column { gap: .75rem; }
+  .topbar { padding: .5rem .35rem .5rem 1rem; }
+  .app .topbar .logo { font-size: 1.3rem; gap: .4rem; }
+  .who { margin-right: .1rem; padding-right: .5rem; gap: .5rem; font-size: .93rem; }
+  .icon-btn { width: 44px; height: 44px; }
+  .topbar .icon-btn { width: 38px; }
+  .btn.small { min-height: 44px; }
+  .login .panel { padding: 1.25rem 1.4rem 1.6rem; }
+  .modal-body { padding: 1.1rem 1.15rem 1.25rem; }
+}

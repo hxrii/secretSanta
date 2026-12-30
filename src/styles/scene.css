@@ -1,0 +1,28 @@
+/* The room, and the laptop screen that holds the app.
+   These four lengths place the screen; the 3D laptop measures itself against them. */
+:root {
+  --screen-h: min(71svh, 48vw);
+  --screen-w: min(68vw, calc(var(--screen-h) * 1.56));
+  --screen-top: calc((100svh - var(--screen-h)) * .55);
+  --screen-left: calc((100vw - var(--screen-w)) / 2);
+  --tilt: 9deg; /* how far the screen leans back */
+  --eye: 137.4svh; /* viewing distance, matching EYE in src/lib/room/view.ts */
+}
+@media (max-width: 960px) {
+  :root { --screen-w: 94vw; --screen-h: 78svh; --screen-top: 14svh; --tilt: 5deg; }
+}
+
+/* Shown until the 3D room is ready, or in its place on devices without a graphics chip */
+.room { position: fixed; inset: 0; height: 100svh; background: linear-gradient(#050a1c, #1c3157 68%, #2a1a11 68.2%, #1a0f0a); }
+.room canvas { display: block; animation: dawn 1.4s ease-out; }
+@keyframes dawn { from { opacity: 0; } }
+
+.stage { position: fixed; inset: 0; height: 100svh; perspective: var(--eye); pointer-events: none; }
+.laptop {
+  position: absolute; transform: rotateX(var(--tilt)); transform-origin: 50% 100%; pointer-events: auto; left: var(--screen-left); top: var(--screen-top); width: var(--screen-w); height: var(--screen-h);
+  border-radius: 8px; overflow: hidden; background: radial-gradient(75% 65% at 100% 0, #241019, transparent), radial-gradient(85% 75% at 0 100%, #0c221d, transparent), #050807; box-shadow: 0 0 0 8px #060708;
+}
+.screen { height: 100%; overflow-y: auto; overscroll-behavior: contain; container-type: inline-size; transition: background-image .4s; scrollbar-width: thin; scrollbar-color: rgb(243 238 226 / .2) transparent; }
+/* Dims the app behind an open pop-up. The pop-up's own backdrop can't lean back with the screen. */
+.laptop::after { content: ""; position: absolute; inset: 0; background: rgb(3 8 7 / .62); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.laptop:has(dialog[open])::after { opacity: 1; }
