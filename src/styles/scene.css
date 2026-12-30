@@ -12,6 +12,15 @@
   :root { --screen-w: 94vw; --screen-h: 78svh; --screen-top: 14svh; --tilt: 5deg; }
 }
 
+/* Phones: a larger screen. Its foot stays put, so the desk below still has room for the card. */
+@media (max-width: 620px) {
+  :root { --screen-w: 96vw; --screen-h: 82svh; --screen-top: 10svh; --tilt: 4deg; }
+}
+/* Phones on their side: nearly all of the height, and narrow enough for the one-column layout */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --screen-w: min(94vw, 770px); --screen-h: 91svh; --screen-top: 4svh; --tilt: 3deg; }
+}
+
 /* Shown until the 3D room is ready, or in its place on devices without a graphics chip */
 .room { position: fixed; inset: 0; height: 100svh; background: linear-gradient(#050a1c, #1c3157 68%, #2a1a11 68.2%, #1a0f0a); }
 .room canvas { display: block; animation: dawn 1.4s ease-out; }

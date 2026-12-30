@@ -72,7 +72,7 @@
 
 /* One surface for every card */
 .panel {
-  position: relative; padding: 1.15rem 1.3rem; border-radius: var(--r-lg); scroll-margin-top: 5rem;
+  position: relative; padding: 1.15rem 1.3rem; border-radius: var(--r-lg); scroll-margin-top: var(--gap);
   background: linear-gradient(175deg, color-mix(in oklab, var(--theme-surface-hover) 78%, transparent), color-mix(in oklab, var(--theme-surface) 82%, transparent) 60%);
   box-shadow: var(--edge), var(--lift);
 }
@@ -93,18 +93,18 @@ button.panel:active { transform: scale(.99); }
 .blank.row .btn { grid-column: 1 / -1; justify-self: stretch; margin-top: .6rem; }
 
 /*
- * Layout. The header never moves. On a wide screen the page is exactly as tall as the tablet: the main column
- * scrolls below the header if it has to, and the chat has its own list. On a narrow one the whole page scrolls.
+ * Layout. The page is exactly as tall as the tablet and the header never moves. On a wide screen the main column
+ * scrolls below it if it has to, with the chat alongside. On a narrow one, tabs switch between home and chat.
  */
-.home { display: flex; flex-direction: column; }
+.home { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.home .aura { flex: none; }
 .board { display: grid; gap: var(--gap); padding: var(--gap) 1.25rem 1.5rem; }
-.column { display: grid; grid-auto-rows: max-content; gap: var(--gap); min-width: 0; align-content: start; }
+.column { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--gap); min-width: 0; align-content: start; }
 .column > * { animation: rise var(--enter) backwards; }
 .column > :nth-child(2) { animation-delay: 50ms; }
 .column > :nth-child(n + 3) { animation-delay: 100ms; }
 @container (min-width: 780px) {
-  .home { height: 100%; overflow: hidden; }
-  .home .aura { flex: none; }
+  .tab-bar { display: none; }
   .board { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(290px, 34%); gap: 0; padding: 0 1.1rem 0 1.25rem; }
   .board.with-lights { grid-template-columns: 34px minmax(0, 1fr) minmax(290px, 34%); padding-left: .7rem; }
   .main {
@@ -120,7 +120,7 @@ button.panel:active { transform: scale(.99); }
 
 /* Header */
 .topbar {
-  position: sticky; top: 0; z-index: 6; flex: none; display: flex; align-items: center; gap: .15rem; min-height: 58px; padding: .5rem .9rem .5rem 1.4rem;
+  position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: .15rem; min-height: 58px; padding: .5rem .9rem .5rem 1.4rem;
   background: linear-gradient(100deg, color-mix(in oklab, var(--theme-glow) 26%, var(--theme-surface)), var(--theme-surface) 55%);
   box-shadow: 0 1px 0 var(--line), 0 6px 18px rgb(0 0 0 / .22);
 }
@@ -222,6 +222,21 @@ button.panel:active { transform: scale(.99); }
 .modal-head .icon-btn { margin-right: -.6rem; }
 @keyframes pop { from { opacity: 0; scale: .96; } }
 
+@container (max-width: 779px) {
+  .board { flex: 1; min-height: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .board[data-tab="home"] .chat, .board[data-tab="chat"] > :not(.side), .board[data-tab="chat"] .side > :not(.chat) { display: none; }
+  .board[data-tab="chat"] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-content: stretch; padding-block: .75rem; overflow: hidden; }
+  .board[data-tab="chat"] .side { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+
+  .tab-bar { position: relative; z-index: 6; flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--theme-surface); box-shadow: 0 -1px 0 var(--line), 0 -6px 18px rgb(0 0 0 / .2); }
+  .tab-bar button { position: relative; display: flex; align-items: center; justify-content: center; gap: .55rem; min-height: 50px; border: 0; background: none; color: var(--theme-muted); font-weight: 500; transition: color var(--hover); }
+  .tab-bar svg { width: 20px; height: 20px; stroke-width: 1.75; }
+  .tab-bar [aria-current] { color: var(--theme-text); }
+  .tab-bar button::before { content: ""; position: absolute; top: 0; left: 50%; width: 56px; height: 2px; border-radius: 2px; background: var(--theme-secondary); translate: -50%; transform: scaleX(0); transition: transform var(--hover); }
+  .tab-bar [aria-current]::before { transform: none; }
+  .tab-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); animation: pop .26s var(--ease); }
+}
+
 @container (max-width: 620px) {
   .app { --gap: .75rem; }
   .board { padding: .75rem .75rem 1.5rem; }
@@ -229,8 +244,33 @@ button.panel:active { transform: scale(.99); }
   .app .topbar .logo { font-size: 1.3rem; gap: .4rem; }
   .who { margin-right: .1rem; padding-right: .5rem; gap: .5rem; font-size: .93rem; }
   .icon-btn { width: 44px; height: 44px; }
-  .topbar .icon-btn { width: 38px; }
+  .topbar .icon-btn { width: 44px; }
   .btn.small { min-height: 44px; }
   .login .panel { padding: 1.25rem 1.4rem 1.6rem; }
   .modal-body { padding: 0 1.15rem 1.25rem; }
+}
+/* Not enough width for everything in the header: the name matters more than its picture */
+@container (max-width: 430px) {
+  .topbar .avatar { display: none; }
+  .who { line-height: 1.2; text-align: right; }
+  .app .topbar .logo { font-size: 1.25rem; }
+}
+@container (max-width: 335px) {
+  .topbar .logo svg, .rank { display: none; }
+}
+
+/* Fingers instead of a mouse */
+@media (pointer: coarse) {
+  .app { -webkit-tap-highlight-color: transparent; }
+  .app button { touch-action: manipulation; }
+  .app input:not([type="checkbox"]) { font-size: 16px; } /* anything smaller makes iPhones zoom in */
+  .icon-btn { width: 44px; height: 44px; }
+  .btn.small { min-height: 44px; }
+  /* Small to look at, large to hit */
+  .app input[type="checkbox"] { position: relative; width: 24px; height: 24px; }
+  .app input[type="checkbox"]::after { content: ""; position: absolute; inset: -10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar { min-height: 48px; padding-block: .1rem; }
+  .tab-bar button { min-height: 44px; }
 }

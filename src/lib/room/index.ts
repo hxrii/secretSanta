@@ -140,8 +140,9 @@ export async function startRoom(host: HTMLElement, screen: HTMLElement, cancelle
 
   const onActive = () => (active = performance.now());
   function onPointer(e: PointerEvent) {
+    // A finger is scrolling, not looking around, so the room can keep its calmer pace and save battery
+    if (e.pointerType !== "mouse") return;
     onActive();
-    if (e.pointerType !== "mouse") return; // a finger is scrolling, not looking around
     look.x = (e.clientX / innerWidth) * 2 - 1;
     look.y = 1 - (e.clientY / innerHeight) * 2;
   }

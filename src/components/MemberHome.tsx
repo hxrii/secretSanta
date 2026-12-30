@@ -16,6 +16,7 @@ import { PickerModal } from "./PickerModal";
 import { Presence } from "./Presence";
 import { Quests, questsFor } from "./Quests";
 import { useRoomHues } from "./Room";
+import { TabBar, useTabs } from "./Tabs";
 import { TopBar } from "./TopBar";
 
 export function MemberHome({ initial }: { initial: MemberState }) {
@@ -24,6 +25,7 @@ export function MemberHome({ initial }: { initial: MemberState }) {
   const [editing, setEditing] = useState<PickKind | null>(null);
   const [draft, setDraft] = useState<string[]>([]);
   const [playing, setPlaying] = useState<GameId | null>(null);
+  const tabs = useTabs(state.messages, state.user.id);
   const saved = { interests: state.interests, colours: state.colours };
   const shown = editing ? { ...saved, [editing]: draft } : saved;
 
@@ -47,7 +49,7 @@ export function MemberHome({ initial }: { initial: MemberState }) {
       {/* Hidden rather than removed during a game, so a half-written chat message survives */}
       <div className="home-view" hidden={playing !== null}>
         <TopBar user={state.user} rank={questsFor(state).rank} offline={offline} />
-        <main className="board with-lights">
+        <main className="board with-lights" data-tab={tabs.tab}>
           <Quests state={state} />
           <div className="column main">
             <GiftBox giftee={state.giftee} onOpened={refresh} />
@@ -65,6 +67,7 @@ export function MemberHome({ initial }: { initial: MemberState }) {
             <Chat messages={state.messages} typing={state.typing} user={state.user} onSent={refresh} />
           </div>
         </main>
+        <TabBar {...tabs} />
       </div>
       <Presence>
         {editing && (

@@ -53,7 +53,6 @@ export function GameScreen<K extends GameId>({ id, game, userId, refresh, onClos
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    ref.current?.closest(".screen")?.scrollTo(0, 0);
     // Afterwards, go back to the card that opened the game
     return () => void requestAnimationFrame(() => document.getElementById(cardId(id))?.focus());
   }, [id]);

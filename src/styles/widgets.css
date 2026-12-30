@@ -141,8 +141,7 @@
 @keyframes unveil { from { opacity: 0; transform: scale(.4) rotate(-25deg); } }
 
 /* Chat */
-.chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; height: 470px; max-height: calc(var(--screen-h) - 90px); padding: 0 0 .8rem; overflow: hidden; }
-@container (min-width: 780px) { .chat { height: auto; max-height: none; min-height: 0; } }
+.chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 0; padding: 0 0 .8rem; overflow: hidden; }
 .chat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: .85rem 1.3rem .7rem; box-shadow: 0 1px 0 var(--line); }
 .chat-head .muted { font-size: .85rem; }
 .chat-scroll { position: relative; min-height: 0; }
@@ -250,10 +249,21 @@
   .app .peek .btn { min-height: 44px; }
   .chips.colours { max-width: none; }
   .chips.interests { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-  .picks { grid-template-columns: 1fr; }
+  .picks { grid-template-columns: minmax(0, 1fr); }
   .picker.interests { grid-template-columns: 1fr 1fr; }
-  .picker.interests button { gap: .5rem; padding-right: .5rem; }
+  .picker.interests button { position: relative; gap: .55rem; padding-right: .4rem; font-size: .95rem; }
+  .picker.interests .tick { position: absolute; top: -5px; right: -4px; box-shadow: 0 0 0 2px var(--theme-surface); }
+  .picker.colours { grid-template-columns: repeat(4, 1fr); }
   .members td, .members th { padding-inline: .3rem; }
   .inline-form { grid-template-columns: 1fr; }
   .inline-form .btn { margin-top: 0; }
+}
+@media (pointer: coarse) {
+  .app .composer input { min-height: 50px; padding-right: 3.7rem; }
+  .send { top: 3px; right: 3px; width: 44px; height: 44px; }
+}
+/* The lights are thin, so their touch area reaches over the empty edge of the card */
+@container (max-width: 779px) {
+  .lights button { width: 44px; height: 44px; margin-left: -5px; }
+  .lights::before { height: 214px; }
 }
