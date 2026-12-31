@@ -48,7 +48,7 @@ async function memberState(shared: Shared): Promise<MemberState> {
   const id = shared.user.id;
   const [[me], [gift], games] = await Promise.all([
     query<Pick<MemberState, "interests" | "colours" | "hasChatted">>(
-      `SELECT interests, colours, EXISTS (SELECT 1 FROM messages WHERE user_id = $1) AS "hasChatted"
+      `SELECT interests, colours, has_chatted OR EXISTS (SELECT 1 FROM messages WHERE user_id = $1) AS "hasChatted"
        FROM users WHERE id = $1`,
       [id],
     ),

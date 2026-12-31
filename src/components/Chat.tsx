@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, LoaderCircle, MessageCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, LoaderCircle, MessageCircle, Trash2 } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { RULES } from "@/lib/rules";
@@ -7,16 +7,19 @@ import type { ChatMessage, SessionUser } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useMounted } from "@/lib/useMounted";
 import { Avatar } from "./Avatar";
+import { ConfirmModal } from "./ConfirmModal";
+import { Presence } from "./Presence";
 
-type Props = { messages: ChatMessage[]; typing: boolean; user: SessionUser; onSent: () => Promise<void> };
+type Props = { messages: ChatMessage[]; typing: boolean; user: SessionUser; onSent: () => Promise<void>; canClear?: boolean };
 
 const TYPING_EVERY = 3000;
 const SAME_BREATH = 5 * 60_000; // messages this close together share one name and avatar
 
-export function Chat({ messages, typing, user, onSent }: Props) {
+export function Chat({ messages, typing, user, onSent, canClear = false }: Props) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState<{ body: string; after: number } | null>(null);
   const [behind, setBehind] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const { busy, error, run } = useAction();
   const list = useRef<HTMLOListElement>(null);
   const atBottom = useRef(true);
@@ -32,7 +35,11 @@ export function Chat({ messages, typing, user, onSent }: Props) {
 
   // Follow new messages, unless the reader has scrolled up to older ones.
   useEffect(() => {
-    if (atBottom.current) toEnd(lastId > firstSeen);
+    if (lastId === 0) {
+      // Empty, perhaps because Santa has just cleared it
+      atBottom.current = true;
+      setBehind(false);
+    } else if (atBottom.current) toEnd(lastId > firstSeen);
     else setBehind(true);
   }, [lastId, firstSeen, mounted]);
   useEffect(() => {
@@ -62,6 +69,11 @@ export function Chat({ messages, typing, user, onSent }: Props) {
     if (!sent) setText((now) => now || body); // hand the words back rather than lose them
   }
 
+  async function clear() {
+    await api("DELETE", "admin/chat");
+    await onSent();
+  }
+
   function type(value: string) {
     setText(value);
     if (!value.trim() || Date.now() - toldAt.current < TYPING_EVERY) return;
@@ -75,7 +87,11 @@ export function Chat({ messages, typing, user, onSent }: Props) {
     <section className="panel chat">
       <header className="chat-head">
         <h2>Fireside chat</h2>
-        <span className="muted">Everyone can read along</span>
+        {canClear && messages.length > 0 ? (
+          <button className="clear-chat" onClick={() => setClearing(true)}><Trash2 aria-hidden="true" /> Clear chat</button>
+        ) : (
+          <span className="muted">Everyone can read along</span>
+        )}
       </header>
       <div className="chat-scroll">
         <ol
@@ -134,6 +150,11 @@ export function Chat({ messages, typing, user, onSent }: Props) {
           {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}
         </button>
       </form>
+      <Presence>{clearing && (
+        <ConfirmModal title="Clear the chat?" confirmLabel="Clear chat" onConfirm={clear} onClose={() => setClearing(false)}>
+          Every message disappears for everyone. This can&apos;t be undone.
+        </ConfirmModal>
+      )}</Presence>
     </section>
   );
 }

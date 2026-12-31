@@ -65,5 +65,7 @@ CREATE TABLE IF NOT EXISTS game_plays (
 
 -- Added later, so existing databases gain them too
 ALTER TABLE users ADD COLUMN IF NOT EXISTS typing_at timestamptz;
+-- Remembers it once Santa has cleared the messages themselves
+ALTER TABLE users ADD COLUMN IF NOT EXISTS has_chatted boolean NOT NULL DEFAULT false;
 ALTER TABLE timer ADD COLUMN IF NOT EXISTS started_at timestamptz;
 `;

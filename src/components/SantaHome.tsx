@@ -22,7 +22,7 @@ export function SantaHome({ initial }: { initial: SantaState }) {
         </div>
         <div className="column side">
           <TimerPanel timer={state.timer} onChange={refresh} />
-          <Chat messages={state.messages} typing={state.typing} user={state.user} onSent={refresh} />
+          <Chat messages={state.messages} typing={state.typing} user={state.user} onSent={refresh} canClear />
         </div>
       </main>
       <TabBar {...tabs} />

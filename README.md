@@ -81,7 +81,7 @@ Log in as `Santa` with your `SANTA_PASSWORD`, then share the site link.
 - add and delete members, and see their usernames and last login
 - tick at least three members and draw names
 - set, change or remove one countdown that everybody sees
-- chat, with messages highlighted on a glowing burgundy card
+- chat, with messages highlighted on a glowing burgundy card, and clear the whole chat for everyone
 
 **Who sees what**
 
