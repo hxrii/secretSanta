@@ -1,8 +1,10 @@
-/** The sky beyond the hills: aurora, far mountains, the moon and passing comets. */
-import { AdditiveBlending, Color, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+/** The sky beyond the hills: aurora, drifting clouds, far mountains, the moon and shooting stars. */
+import { AdditiveBlending, Color, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from "three";
 import { clock } from "./lights";
+import type { buildSparks } from "./sparks";
+import type { View } from "./view";
 
-const AURORA = ["#1c5f58", "#2f4f86", "#54407f"];
+const AURORA = ["#1b4a5e", "#2b4180", "#4b3678"];
 export const HAZE = "#1c3054";
 
 export const NOISE = `
@@ -20,16 +22,19 @@ export const FINISH = `
 export function buildSky() {
   const aurora = AURORA.map((c) => new Color(c));
   const mix = new Color();
+  const moon = { value: new Vector2(0.5, 0.7) };
   const mesh = new Mesh(
     new PlaneGeometry(320, 130),
     new ShaderMaterial({
-      uniforms: { clock, aurora: { value: aurora }, haze: { value: new Color(HAZE) } },
+      uniforms: { clock, moon, aurora: { value: aurora }, haze: { value: new Color(HAZE) } },
       vertexShader: PASS_UV,
       fragmentShader: `
-        varying vec2 vUv; uniform float clock; uniform vec3 aurora[3]; uniform vec3 haze; ${NOISE}
+        varying vec2 vUv; uniform float clock; uniform vec2 moon; uniform vec3 aurora[3]; uniform vec3 haze; ${NOISE}
         void main() {
           float up = clamp((vUv.y - .5) * 2.1, 0., 1.), x = vUv.x * 9.;
-          vec3 c = mix(haze, vec3(.0035, .008, .026), pow(up, .5));
+          vec3 c = mix(haze, vec3(.004, .007, .028), pow(up, .5));
+          c += vec3(.006, .0005, .011) * smoothstep(.12, .5, up); // violet towards the top
+          float lit = exp(-length((vUv - moon) * vec2(320., 130.)) * .085); // moonlight in the air
           for (int i = 0; i < 3; i++) {
             float n = float(i);
             float base = .12 + n * .08 + .34 * noise(vec2(x * .9 + n * 5., clock * .03 + n));
@@ -37,6 +42,11 @@ export function buildSky() {
             float h = up - base;
             c += aurora[i] * smoothstep(-.02, .05, h) * exp(-max(h, 0.) * 8.) * ray * .5;
           }
+          // Thin clouds that take many minutes to cross, brightest around the moon
+          vec2 q = vec2(x * 1.1 - clock * .008, up * 9. + x * .2);
+          float cloud = smoothstep(.46, .86, noise(q) * .62 + noise(q * vec2(2.6, 3.1) + 5.) * .38) * smoothstep(.16, .34, up);
+          c = mix(c, vec3(.012, .015, .036) + vec3(.07, .085, .14) * lit, cloud * .5);
+          c += vec3(.012, .02, .045) * lit;
           // Two ranges of far peaks, the nearer one darker, both sinking into the haze
           if (up < .4) for (int i = 0; i < 2; i++) {
             float n = float(i);
@@ -55,6 +65,10 @@ export function buildSky() {
   mesh.renderOrder = 5; // last, so only the sky that shows is worked out
   return {
     mesh,
+    /** Tells the sky where the moon stands, as seen from the middle of the room. */
+    light(x: number, y: number) {
+      moon.value.set(x / 320 + 0.5, y / 130 + 0.5);
+    },
     tint(hues: string[]) {
       aurora.forEach((c, i) => {
         c.set(AURORA[i]);
@@ -79,51 +93,108 @@ export function buildMoon() {
           float limb = sqrt(max(0., 1. - r * r));
           vec3 face = mix(vec3(.42, .43, .46), vec3(1., .95, .84), seas * .75 + pits * .3) * (.55 + .5 * limb);
           float halo = pow(max(0., 1. - length(p)), 5.) * .2 + exp(-max(r - 1., 0.) * 4.) * .07;
+          halo += exp(-pow((r - 3.1) * 2.2, 2.)) * .016 * smoothstep(1., .7, length(p)); // the faint ring of a frosty night
           gl_FragColor = vec4(face * disc * .72 + vec3(.5, .64, 1.) * halo * (1. - disc), disc); ${FINISH}
         }`,
     }),
   );
 }
 
-export function buildComets() {
-  const comets = [0, 1, 2].map(() => {
-    const mesh = new Mesh(new PlaneGeometry(11, 0.36), new ShaderMaterial({
-      uniforms: { tint: { value: new Color() }, power: { value: 0 } },
+const COMET_Z = -60;
+const between = (min: number, max: number) => min + Math.random() * (max - min);
+
+/** Shooting stars. Six are kept and used again; `sparks` leaves a little dust behind them. */
+export function buildComets(sparks: ReturnType<typeof buildSparks>) {
+  const comets = Array.from({ length: 6 }, () => {
+    const mesh = new Mesh(new PlaneGeometry(1, 1).translate(-0.5, 0, 0), new ShaderMaterial({
+      uniforms: { clock, tint: { value: new Color() }, power: { value: 0 }, size: { value: new Vector2(1, 1) } },
       transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: PASS_UV,
       fragmentShader: `
-        varying vec2 vUv; uniform vec3 tint; uniform float power;
+        varying vec2 vUv; uniform float clock, power; uniform vec2 size; uniform vec3 tint; ${NOISE}
         void main() {
-          float thin = pow(max(0., 1. - abs(vUv.y - .5) * 2. / (.15 + vUv.x * .85)), 3.);
-          float head = pow(max(0., 1. - length((vUv - vec2(.97, .5)) * vec2(28., 1.8))), 2.);
-          gl_FragColor = vec4((tint * thin * pow(vUv.x, 2.5) + vec3(head)) * power, 1.); ${FINISH}
+          // Measured from the head, which sits just inside the front edge
+          vec2 p = vec2((1. - vUv.x) * size.x - size.y * .5, (vUv.y - .5) * size.y);
+          float back = clamp(p.x / (size.x - size.y * .5), 0., 1.), tail = step(0., p.x) * pow(1. - back, 2.2);
+          float core = exp(-abs(p.y) * mix(26., 60., back)) * tail, veil = exp(-abs(p.y) * 7.) * tail * .16;
+          float r = length(p), edge = smoothstep(.5, .25, r / size.y);
+          float head = exp(-r * 13.) * 2.2 + exp(-r * 3.6) * .4 * edge;
+          vec2 cell = vec2(p.x * 5. + clock * 30., p.y * 9.);
+          float grit = step(.93, hash(floor(cell))) * smoothstep(.5, .1, length(fract(cell) - .5)) * exp(-abs(p.y) * 6.) * tail * smoothstep(.02, .2, back) * .5;
+          float ends = smoothstep(.5, .3, abs(vUv.y - .5));
+          vec3 c = mix(vec3(1., .95, .84), tint, smoothstep(0., .3, back)) * core + tint * (veil + grit) + mix(tint, vec3(1., .97, .9), exp(-r * 5.)) * head;
+          gl_FragColor = vec4(c * ends * power, 1.); ${FINISH}
         }`,
     }));
     mesh.visible = false;
-    return { mesh, age: 9, from: new Vector3(), drop: 0, dir: 1 };
+    return { mesh, wait: 0, age: 0, life: 0, bright: 1, hue: "", from: new Vector3(), move: new Vector3(), dust: 0 };
   });
   return {
     meshes: comets.map((c) => c.mesh),
-    launch(hue: string, reach: number) {
-      const comet = comets.find((c) => c.age > 1.8);
+    /** Sends one off along a path of its own. `lift` is how far the world outside is raised on narrow pages. */
+    launch(view: View, lift: number, { hue = "#ffd48a", wait = 0, bright = Math.random() < 0.15 } = {}) {
+      const comet = comets.find((c) => c.life === 0);
       if (!comet) return;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      // Some skim along above the tablet, others fall steeply past its sides
+      const steep = !view.narrow && Math.random() < 0.45;
+      const x = steep ? dir * view.beside(between(-0.25, 0.25)) : -dir * view.halfWidth * between(0.1, 0.95);
+      const angle = steep ? between(0.5, 0.95) : between(0.05, 0.2);
+      const speed = between(24, 44);
+      comet.life = steep ? between(0.7, 1) : between(1.1, 1.9);
       comet.age = 0;
-      comet.dir = Math.random() < 0.5 ? 1 : -1;
-      comet.from.set(-comet.dir * reach * (0.3 + Math.random() * 0.7), 18 + Math.random() * 7, -60);
-      comet.drop = 5 + Math.random() * 6;
+      comet.wait = wait;
+      comet.hue = hue;
+      comet.bright = bright ? 1.7 : between(0.7, 1.05);
+      comet.from.set(view.at(COMET_Z, x), view.at(COMET_Z, between(4.1, 4.65)) - lift, COMET_Z);
+      comet.move.set(dir * Math.cos(angle) * speed, -Math.sin(angle) * speed, 0);
+      comet.mesh.rotation.z = Math.atan2(comet.move.y, comet.move.x);
+      const size = comet.mesh.material.uniforms.size.value as Vector2;
+      size.set(between(10, 17) * (bright ? 1.5 : 1), bright ? 3.4 : 2.4);
       comet.mesh.material.uniforms.tint.value.set(hue);
     },
+    /** Returns whether any is in flight, which deserves the full frame rate. */
     tick(dt: number) {
+      let flying = false;
       for (const c of comets) {
+        if (!c.life || (c.wait -= dt) > 0) continue;
         c.age += dt;
-        const t = c.age / 1.8;
+        const t = c.age / c.life;
         c.mesh.visible = t < 1;
-        if (t >= 1) continue;
-        c.mesh.position.set(c.from.x + c.dir * t * 42, c.from.y - c.drop * t, -60);
-        c.mesh.rotation.z = c.dir > 0 ? -Math.atan2(c.drop, 42) : Math.PI + Math.atan2(c.drop, 42);
-        c.mesh.material.uniforms.power.value = Math.sin(t * Math.PI);
+        if (t >= 1) {
+          c.life = 0;
+          continue;
+        }
+        flying = true;
+        const { size, power } = c.mesh.material.uniforms;
+        const grown = Math.min(1, t * 3); // the trail stretches out as it goes
+        c.mesh.position.copy(c.from).addScaledVector(c.move, c.age);
+        c.mesh.scale.set(size.value.y + (size.value.x - size.value.y) * grown, size.value.y, 1);
+        power.value = Math.min(1, t * 7) * Math.min(1, (1 - t) * 2.6) * c.bright;
+        for (c.dust += dt * 16 * c.bright; c.dust > 1; c.dust--) {
+          const { x, y } = c.mesh.position;
+          sparks.emit([x + between(-0.3, 0.3), y + between(-0.2, 0.2), COMET_Z], [c.move.x * between(0.02, 0.1), between(-1, 0.1), 0], between(0.5, 1.3), between(0.4, 0.9), c.hue);
+        }
       }
+      return flying;
     },
   };
+}
+
+/** A low mist between the trees and the village, so that distance shows. */
+export function buildMist() {
+  const mesh = new Mesh(new PlaneGeometry(120, 9), new ShaderMaterial({
+    uniforms: { clock },
+    transparent: true, depthWrite: false, vertexShader: PASS_UV,
+    fragmentShader: `
+      varying vec2 vUv; uniform float clock; ${NOISE}
+      void main() {
+        float drift = noise(vec2(vUv.x * 14. - clock * .02, vUv.y * 2.5 + clock * .01));
+        float a = smoothstep(0., .3, vUv.y) * smoothstep(1., .25, vUv.y) * (.25 + .75 * drift);
+        gl_FragColor = vec4(.045, .07, .14, a * .42); ${FINISH}
+      }`,
+  }));
+  mesh.position.set(0, -2.4, -21.4);
+  return mesh;
 }
 
 /** Rising wisps, for the mug and the chimney. */

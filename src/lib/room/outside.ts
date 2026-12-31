@@ -1,15 +1,18 @@
 /** Everything beyond the glass, put together: sky, hills, forest, village, snow and Santa. */
 import {
-  DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry,
-  PointLight, Scene, SRGBColorSpace, type Texture, TextureLoader, Vector2, type WebGLRenderer,
+  DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Scene,
+  type Texture, Vector2, type Vector3, type WebGLRenderer,
 } from "three";
+import { createDirector } from "./events";
 import { needles, plantForest } from "./firs";
 import { buildBlocker } from "./inside";
 import { bulbs, snowfall } from "./lights";
 import { clear, dice, type Triple } from "./shapes";
-import { buildComets, buildMoon, buildSky, buildSteam, HAZE } from "./sky";
+import { buildComets, buildMist, buildMoon, buildSky, buildSteam, HAZE } from "./sky";
+import { buildSleigh } from "./sleigh";
+import { buildSparks } from "./sparks";
 import type { Surfaces } from "./textures";
-import type { View } from "./view";
+import { EYE, type View } from "./view";
 import { buildChristmasTree, buildCottages, buildSnowman } from "./village";
 
 /** Height of the snow at any spot: level near the window, rolling up into hills. */
@@ -54,8 +57,7 @@ export function buildOutside(renderer: WebGLRenderer, surfaces: Surfaces, branch
 
   const sky = buildSky();
   const moon = buildMoon();
-  const comets = buildComets();
-  scene.add(sky.mesh, moon, ...comets.meshes, field);
+  scene.add(sky.mesh, moon, field, buildMist());
 
   const roll = dice(2024);
   const leaves = needles(branchMap);
@@ -77,29 +79,33 @@ export function buildOutside(renderer: WebGLRenderer, surfaces: Surfaces, branch
   const stars = bulbs(Array.from({ length: 40 }, (_, i) => ({
     at: [roll(-62, 62), roll(13, 36), -80] as Triple,
     size: i % 9 ? roll(0.5, 0.95) : 1.5,
-    colour: "#cfdcff",
+    colour: i % 7 === 2 ? "#ffe2c0" : "#cfdcff",
     personal: i % 3 === 0,
+    level: roll(0.45, 1.15),
   })));
-  scene.add(stars.points, snowfall(900));
+  const snowing = snowfall();
+  scene.add(stars.points, snowing.points);
 
-  // Santa waits out of sight until called
-  const sleigh = new Mesh(new PlaneGeometry(5.8, 2.11), new MeshBasicMaterial({ color: "#c4cbe0", transparent: true, depthWrite: false, fog: false }));
-  sleigh.visible = false;
-  scene.add(sleigh);
-  new TextureLoader().load("/sleigh.svg", (map) => {
-    map.colorSpace = SRGBColorSpace;
-    sleigh.material.map = map;
-    sleigh.material.needsUpdate = true;
-  });
+  const sparks = buildSparks(110);
+  const comets = buildComets(sparks);
+  const sleigh = buildSleigh(sparks);
+  scene.add(...comets.meshes, sleigh.mesh, sparks.points);
 
   const blocker = new Group();
   scene.add(blocker);
   let hues: string[] = [];
-  let nextComet = 3;
-  let nextSleigh = 6;
-  let flight = -1;
   let view: View;
-  const launch = (hue: string) => comets.launch(hue, view.at(-60, view.halfWidth));
+  let glitter = 0; // seconds left of the tree's sparkle
+  let shed = 0;
+  const lift = () => scene.position.y;
+  const shoot = (options?: Parameters<typeof comets.launch>[2]) => comets.launch(view, lift(), options);
+  const direct = createDirector([
+    { every: [120, 240], lasts: 22, play: () => sleigh.fly(view) },
+    { every: [240, 420], lasts: 6, play: () => [0, 0.5, 0.9, 1.7, 2.4].forEach((wait) => shoot({ wait: wait + Math.random() * 0.3 })) },
+    { every: [15, 45], lasts: 2, play: () => shoot() },
+    { every: [45, 100], play: snowing.gust },
+    { every: [50, 110], play: () => (glitter = 2.6) },
+  ]);
 
   return {
     scene,
@@ -122,10 +128,14 @@ export function buildOutside(renderer: WebGLRenderer, surfaces: Surfaces, branch
       // On a narrow screen only the strip above the laptop shows, so lift the village into it.
       const lift = view.narrow ? 9.5 : 0;
       scene.position.y = lift;
+      snowing.layout(view);
+      snowing.points.position.y = -lift;
       clear(blocker);
       blocker.add(buildBlocker(view));
       blocker.position.y = -lift;
       moon.position.set(view.at(-78, view.narrow ? 1.6 : view.beside(0.45)), view.at(-78, view.narrow ? 4.2 : 3.25) - lift, -78);
+      const behind = (EYE - sky.mesh.position.z) / (EYE - moon.position.z);
+      sky.light(moon.position.x * behind, (moon.position.y + lift) * behind - lift);
       if (view.narrow) {
         tree.group.position.set(view.at(-36, -0.95), ground(-3, -36) + 0.2, -36);
         Object.assign(home, { x: view.at(-15.5, 0.75), y: -5.4, z: -15.5 });
@@ -143,26 +153,25 @@ export function buildOutside(renderer: WebGLRenderer, surfaces: Surfaces, branch
       tree.tint(hues);
       stars.tint(hues);
       sky.tint(hues);
-      if (celebrate) added.forEach(launch);
+      if (celebrate) added.forEach((hue, i) => shoot({ hue, wait: i * 0.25 }));
     },
-    tick(dt: number) {
-      if ((nextComet -= dt) <= 0) {
-        launch(hues.length ? hues[Math.floor(Math.random() * hues.length)] : "#cfe0ff");
-        nextComet = 7 + Math.random() * 8;
+    /** `eye` is the present viewpoint. Returns whether something quick is going on. */
+    tick(dt: number, eye: Vector3) {
+      direct(dt);
+      snowing.tick(dt);
+      sleigh.tick(dt, view, lift(), eye, moon.position);
+      const quick = comets.tick(dt);
+      glitter = Math.max(0, glitter - dt);
+      tree.tick(glitter > 0);
+      if (glitter > 0) {
+        for (shed += dt * 11; shed > 1; shed--) {
+          const [x, y, z] = tree.tip();
+          const at = tree.group.position;
+          sparks.emit([at.x + x, at.y + y, at.z + z + 0.3], [0, -0.12, 0], 0.7 + Math.random() * 0.9, 0.35 + Math.random() * 0.4);
+        }
       }
-      comets.tick(dt);
-      if ((nextSleigh -= dt) <= 0) {
-        flight = 0;
-        nextSleigh = 50;
-      }
-      if (flight >= 0) {
-        flight += dt / 14;
-        const reach = view.at(-20, view.halfWidth) + 5;
-        sleigh.visible = flight < 1 && Boolean(sleigh.material.map);
-        sleigh.position.set(-reach + flight * reach * 2, view.at(-20, 3.95) + Math.sin(flight * 26) * 0.22 - scene.position.y, -20);
-        sleigh.rotation.z = Math.cos(flight * 26) * 0.03;
-        if (flight >= 1) flight = -1;
-      }
+      sparks.tick();
+      return quick;
     },
   };
 }

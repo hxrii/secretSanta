@@ -5,7 +5,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { fir } from "./firs";
-import { bulbs, type Bulb } from "./lights";
+import { bulbs, clock, type Bulb } from "./lights";
 import { copies, dice, grain, model, part, type Triple } from "./shapes";
 import { litWindow, softShadow } from "./textures";
 
@@ -169,5 +169,18 @@ export function buildChristmasTree(material: MeshLambertMaterial, gloss: MeshSta
   foot.position.y = 0.12;
   const glow = bulbs(lights);
   group.add(baubles, star, foot, glow.points);
-  return { group, tint: glow.tint };
+  let shine = 1;
+  return {
+    group,
+    tint: glow.tint,
+    /** The end of some branch that can be seen. */
+    tip: () => spheres.bulb[Math.floor(Math.random() * spheres.bulb.length)].at,
+    /** The star breathes slowly, and shines brighter while the tree sparkles. */
+    tick(sparkling: boolean) {
+      const t = clock.value;
+      const calm = 1 + Math.sin(t * 0.7) * 0.07 + Math.sin(t * 0.23 + 1) * 0.09;
+      shine += ((sparkling ? 1.4 : calm) - shine) * 0.05;
+      star.material.emissiveIntensity = 1.1 * shine;
+    },
+  };
 }

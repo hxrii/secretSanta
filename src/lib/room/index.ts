@@ -126,15 +126,14 @@ export async function startRoom(host: HTMLElement, screen: HTMLElement, cancelle
       return;
     }
     if (verdict === "lower") resize();
-    target = 1000 / (now - active < IDLE_AFTER ? quality.fps : IDLE_FPS);
-
     const dt = Math.min(gap, 100) / 1000;
     clock.value += dt;
     const ease = 1 - Math.exp(-dt * 4);
     lean.x += (look.x - lean.x) * ease;
     lean.y += (look.y - lean.y) * ease;
-    outside.tick(dt);
+    const quick = outside.tick(dt, camera.position);
     inside.tick(dt);
+    target = 1000 / (quick || now - active < IDLE_AFTER ? quality.fps : IDLE_FPS);
     draw();
   }
 

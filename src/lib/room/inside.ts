@@ -1,19 +1,21 @@
 /** The room, put together: window, curtains, garland, desk, laptop, and the light that falls on them. */
 import {
-  BoxGeometry, BufferAttribute, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry,
+  AdditiveBlending, BoxGeometry, BufferAttribute, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshBasicMaterial,
+  MeshLambertMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, PointLight, Scene, ShaderMaterial, Shape, SphereGeometry,
   type Texture, Vector2, type WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createDirector } from "./events";
 import { sprigs } from "./firs";
 import { bulbs, clock, type Bulb } from "./lights";
 import { buildCosyCorner, buildGifts, buildSecretCard, contactShadows } from "./props";
+import { FINISH, NOISE } from "./sky";
+import { buildMotes } from "./sparks";
 import { clear, copies, dice, grain, model, part, type Place, type Triple } from "./shapes";
 import { frostedPane, type Surfaces } from "./textures";
-import { EYE, type View } from "./view";
+import { EYE, RIM, type View } from "./view";
 
 const WALL = -4;
-const RIM = 0.13; // laptop border around the app
 const WARM = ["#ffb650", "#ffd08a", "#ff9e40"];
 
 /** What shiny things reflect: a dim cabin with a lamp, a night window and strings of bulbs. Rendered once, very small. */
@@ -88,7 +90,10 @@ export function buildInside(surfaces: Surfaces, branchMap: Texture, reflections:
       if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) child.castShadow = child.receiveShadow = true;
     });
   }
-  scene.add(fitted, desk, gifts, cosy, secret.group);
+  const motes = buildMotes();
+  const sheen = deskSheen();
+  const flurry = createDirector([{ every: [60, 130], play: motes.flurry }]);
+  scene.add(fitted, desk, gifts, cosy, secret.group, sheen, motes.points);
   let tint = (_: string[]) => {};
   let hues: string[] = [];
 
@@ -108,6 +113,8 @@ export function buildInside(surfaces: Surfaces, branchMap: Texture, reflections:
       ]);
       fitted.add(window.group, buildLaptop(view, metal, black), under);
       desk.position.set(0, deskY - 0.15, WALL + 7.2);
+      sheen.position.set(0, deskY + 0.01, WALL + 4);
+      motes.layout(view, deskY);
 
       gifts.visible = cosy.visible = candle.visible = !view.narrow;
       const x = view.at(-1.4, view.beside(0.51));
@@ -125,6 +132,8 @@ export function buildInside(surfaces: Surfaces, branchMap: Texture, reflections:
     },
     tick(dt: number) {
       secret.tick(dt);
+      flurry(dt);
+      motes.tick(dt);
       const t = clock.value;
       candle.intensity = 8.5 + Math.sin(t * 9.1) * 0.7 + Math.sin(t * 5.3 + 1) * 0.6 + Math.sin(t * 14.7) * 0.35;
       lamp.intensity = 2.1 + Math.sin(t * 0.5) * 0.06;
@@ -140,6 +149,25 @@ function planks() {
     const board = grain(new BoxGeometry(60, 0.3, deep - 0.045), 0, roll(0, 9));
     const tone = new Color(0.66, 0.84, 0.58).multiplyScalar(roll(0.72, 1.12));
     return part(board, tone.getStyle(), { at: [0, roll(-0.006, 0.006), (i - 3) * deep] });
+  }));
+}
+
+/** The garland's bulbs, mirrored softly in the varnish: warm streaks running towards the viewer, each wavering by itself. */
+function deskSheen() {
+  return new Mesh(new PlaneGeometry(40, 8).rotateX(-Math.PI / 2), new ShaderMaterial({
+    uniforms: { clock },
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: `varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `
+      varying vec2 vAt; uniform float clock; ${NOISE}
+      void main() {
+        float x = vAt.x * .8 + noise(vec2(vAt.x, vAt.y * .7)) * .1, spot = floor(x), id = hash(vec2(spot, 3.));
+        float streak = pow(max(0., 1. - abs(fract(x) - .5) * 2.), 1.6) * (.35 + .65 * id);
+        streak *= .75 + .25 * sin(clock * (.5 + id) + id * 40.);
+        float grain = .45 + .55 * noise(vec2(vAt.x * 2.5, vAt.y * 26.));
+        float reach = smoothstep(4., 1., abs(vAt.y));
+        gl_FragColor = vec4(vec3(1., .56, .2) * (streak * .042 + .01) * grain * reach, 1.); ${FINISH}
+      }`,
   }));
 }
 

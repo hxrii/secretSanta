@@ -7,6 +7,9 @@ export const EYE = 13.74;
 /** World height visible at z = 0. */
 export const TALL = 10;
 
+/** Width of the tablet's border around the app. */
+export const RIM = 0.13;
+
 export type View = ReturnType<typeof measure>;
 
 export function measure(width: number, height: number, screen: HTMLElement) {
@@ -23,5 +26,8 @@ export function measure(width: number, height: number, screen: HTMLElement) {
   const at = (z: number, v: number) => (v * (EYE - z)) / EYE;
   /** A spot between the laptop's edge (0) and the edge of the page (1). */
   const beside = (t: number) => laptop.w / 2 + (halfWidth - laptop.w / 2) * t;
-  return { halfWidth, laptop, unit, at, beside, narrow: halfWidth - laptop.w / 2 < 1.2 };
+  /** Where the tablet's top edge appears, at z = 0, to an eye at this height. The tablet leans back, so it shifts a little. */
+  const edge = laptop.h + RIM + 0.03;
+  const lid = (eye: number) => eye + ((laptop.foot + edge * Math.cos(laptop.tilt) - eye) * EYE) / (EYE + edge * Math.sin(laptop.tilt));
+  return { halfWidth, laptop, unit, at, beside, lid, narrow: halfWidth - laptop.w / 2 < 1.2 };
 }
